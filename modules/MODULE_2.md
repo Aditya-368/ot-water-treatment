@@ -45,10 +45,10 @@ Hint 2: Holding registers store numeric values. What function code reads them?
 
 ## HOW THIS IS GRADED  (TYPED)
 
-This is a knowledge answer. Record it for the grader, then run `grade`:
+A knowledge answer. Work out the function code, record it, then run `grade`:
 
 ```bash
-submit 2 3        # Modbus function code to READ holding registers
+submit 2 <function-code>
 ```
 
 ---

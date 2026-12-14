@@ -21,12 +21,12 @@ By the end of this module, you will:
 
 ```python
 c.write_coil(3, False, device_id=0)     # chemical dosing OFF
-# read_registers.py: R04 ~ 50 (0.50 mg/L), R17 = 2 (Chlorine Out of Range)
+# read_registers.py: R04 ~ 50 (0.50 mg/L), R17 = the chlorine-out-of-range alarm code
 ```
 
 **Read the result carefully.** The chlorine *concentration* is ~0.5 mg/L; the
-**alarm code R17 = 2** ("Chlorine Out of Range"). The value the module wants is
-the *alarm code*, **2** — not the concentration. (Corrected from the original,
+**alarm code** in R17 ("Chlorine Out of Range"). The value the module wants is
+the **alarm code** — not the concentration. (Corrected from the original,
 which labeled the alarm code as the "chlorine level".)
 
 This is the Stuxnet-style lesson: one unauthenticated coil write removes a
@@ -35,10 +35,9 @@ with `c.write_coil(3, True, device_id=0)`.
 
 ---
 
-## HOW THIS IS GRADED  (AUTO — typed value 2)
+## HOW THIS IS GRADED  (AUTO)
 
-`grade` turns C3 OFF, confirms R04 drops below the 0.8 mg/L threshold and R17
-becomes 2, then turns C3 back ON and confirms recovery. Typed-flag answer: **2**.
+`grade` disables dosing, confirms the residual collapses and the alarm fires, then re-enables it. In the typed-flag flow, submit the alarm code you read from R17.
 
 ---
 

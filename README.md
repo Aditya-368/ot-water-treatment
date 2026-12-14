@@ -11,6 +11,9 @@ switch to the defender's seat and restore safe operation.
 
 Target network: `172.28.0.0/16` · PLC: `172.28.0.10:502` (Modbus TCP)
 
+> **Workshop materials** (slides, walkthrough video, tutorial links) are in
+> [`workshop/`](./workshop/) — see [`workshop/TUTORIALS.md`](./workshop/TUTORIALS.md).
+
 ---
 
 ## Getting started

@@ -28,8 +28,8 @@ i.e. `[ON, ON, ON, ON, OFF, OFF, OFF, OFF]`.
 python3 /opt/tools/scripts/read_coils.py      # dump C0-C7, compare to baseline
 ```
 
-**The incident.** The scripted incident disables dosing (C3 OFF) and triggers
-the e-stop (C4 ON) — exactly **2** coils differ from baseline.
+**The incident.** The scripted incident changes more than one coil from the
+baseline — your job is to read the coils and count exactly how many differ.
 
 > Correction from the original: the PLC used to auto-set C6 (Alarm Acknowledge)
 > whenever any alarm fired and never cleared it, which silently inflated this
@@ -41,8 +41,7 @@ the e-stop (C4 ON) — exactly **2** coils differ from baseline.
 
 ## HOW THIS IS GRADED  (AUTO)
 
-`grade` establishes the incident (C3 OFF, C4 ON), reads the 8 coils, confirms
-exactly 2 differ from baseline, then restores. Nothing to type.
+`grade` establishes a known coil incident, counts how many coils differ from the baseline, and restores. Reach the same count by hand.
 
 ---
 

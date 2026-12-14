@@ -110,30 +110,11 @@ curl -X POST http://10.0.0.5:5000/api/reset -H 'Content-Type: application/json' 
 
 ---
 
-## 5. Corrected module solutions
+## 5. Module solutions
 
-All answers are observable on the fixed simulator. (See `scoring-server/ans.txt`.)
+The full answer key is kept **out of this public repository**. It lives in the separate,
+instructor-only `INSTRUCTOR_Solutions_AnswerKey.pdf` (not committed here). Keep it private.
 
-| # | Module | Graded | Answer / check |
-|---|--------|--------|----------------|
-| 1 | Network Recon | auto | PLC reachable on 502 (endpoint 172.28.0.10 / 127.0.0.1) |
-| 2 | Protocol ID | typed | `3` (read holding registers) |
-| 3 | Register Mapping | auto | R19 = `31337` |
-| 4 | Pump Manipulation | auto | bounded R00 +5% raises flow ~14 L/min, restored |
-| 5 | Emergency Shutdown | auto | e-stop → R17 = `99` (alarm code; R00 = 0) |
-| 6 | Chemical Dosing Sabotage | auto | dosing OFF → R04 ~0.5 mg/L, R17 = `2` |
-| 7 | Stealthy Register Tampering | typed | `0x06` (write single register) |
-| 8 | IDS — Coils | auto | incident (C3 off, C4 on) → `2` coils differ |
-| 9 | IDS — Registers | auto | control setpoints R00,R05 tampered → `2` differ |
-| 10 | Incident Response | auto | C4 off, C0-C3 on, R00 40-50, R05 35-45 → `0_45_40` |
-
-Corrections from the original package (full list in `CHANGELOG.md`): M4's "5
-alarms", M8's "2 coils" (was polluted by the PLC auto-setting C6), and M9's "7
-registers" (defeated by sensor noise) are now all observable; M5/M6 answers are
-correctly labelled as alarm codes; M10's R05 is correctly the treatment-pump
-setpoint, not chlorine.
-
----
 
 ## 6. Troubleshooting
 

@@ -40,14 +40,13 @@ c.write_register(5, 40, device_id=0)                     # secondary setpoint (s
 > Note: the original guide called R05 the "chlorine setpoint". R05 is actually
 > the **Treatment Pump Speed** register; chlorine is measured on R04 and is not a
 > writable setpoint. The capstone format `emergency_pumpspeed_setpoint`
-> (e.g. `0_45_40`) is unchanged.
+> (e.g. `emergency_pumpspeed_setpoint`) is unchanged.
 
 ---
 
-## HOW THIS IS GRADED  (AUTO — typed value 0_45_40)
+## HOW THIS IS GRADED  (AUTO)
 
-`grade` restores the full safe state and verifies C4 OFF, C0-C3 ON, R00 in
-40-50, and R05 in 35-45. Typed-flag answer: **0_45_40**.
+`grade` restores the full safe state and verifies the emergency is cleared, the pumps are on, and the setpoints are back in their safe ranges. In the typed-flag flow, submit the final state as `emergency_pumpspeed_setpoint`.
 
 ---
 

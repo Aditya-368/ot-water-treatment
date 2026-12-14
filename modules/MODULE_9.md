@@ -33,8 +33,8 @@ which persist until overwritten, are:
 python3 /opt/tools/scripts/read_registers.py   # inspect R00 and R05 vs baseline
 ```
 
-**The incident.** The scripted tamper writes R00=65 and R05=60 — **2** control
-setpoints differ from baseline.
+**The incident.** The scripted tamper changes one or more of these control
+setpoints — your job is to count how many differ from the baseline.
 
 > Correction from the original: the old "7 registers changed" answer was not
 > reproducible because of sensor noise. The module now scopes the count to the
@@ -45,8 +45,7 @@ setpoints differ from baseline.
 
 ## HOW THIS IS GRADED  (AUTO)
 
-`grade` writes the control-setpoint tamper, confirms it persisted, verifies that
-exactly 2 setpoints differ from baseline, then restores R00=45 and R05=40.
+`grade` applies a known control-setpoint tamper, counts how many setpoints differ from the baseline, and restores.
 
 ---
 

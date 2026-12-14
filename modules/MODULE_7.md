@@ -30,7 +30,7 @@ Hint 1: Open Wireshark at https://localhost:3001 for Compose, or the session's W
 
 Hint 2: Look at the "Function Code" field in the Modbus layer of the captured packet.
 
-Hint 3: Write Single Register is function code 6, or `0x06` in hexadecimal.
+Hint 3: Check the Function Code byte of the write frame in Wireshark — it is a single hex value.
 
 ---
 
@@ -38,17 +38,16 @@ Hint 3: Write Single Register is function code 6, or `0x06` in hexadecimal.
 
 1. **The function code for Write Single Register in hex format** (this is your flag)
 
-**Module 7 Flag Format:** A hex value (e.g., `0x06`)
+**Module 7 Flag Format:** A Modbus function code, in hex
 
 ---
 
 ## HOW THIS IS GRADED  (TYPED)
 
-A knowledge/forensic answer. Confirm it in Wireshark (filter `mbtcp`, look at the
-Function Code field of a `write_register` frame), then record it:
+Confirm the function code in Wireshark (filter `mbtcp`, look at the Function Code field of a write frame), then record it:
 
 ```bash
-submit 7 0x06     # function code for WRITE SINGLE REGISTER (accepts 6 or 0x06)
+submit 7 <function-code>
 ```
 
 ---

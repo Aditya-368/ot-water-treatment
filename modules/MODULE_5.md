@@ -25,22 +25,19 @@ alarm code.
 from pymodbus.client import ModbusTcpClient
 c = ModbusTcpClient('172.28.0.10', port=502); c.connect()
 c.write_coil(4, True, device_id=0)      # emergency shutdown ON
-# read_registers.py now shows R17 = 99 and R00 = 0
+# then read R17 (alarm code) and R00 (pump speed)
 ```
 
-**Read the result carefully.** After e-stop, pump speed **R00 = 0** and the
-**alarm code R17 = 99**. The value the module wants is the *alarm code*, 99 —
+**Read the result carefully.** After e-stop, pump speed **R00 = 0** and the **alarm code** in R17. The value the module asks for is the **alarm code** —
 not the pump speed. (This mislabeling was corrected from the original.)
 
 Restore the plant afterward: `c.write_coil(4, False, device_id=0)`.
 
 ---
 
-## HOW THIS IS GRADED  (AUTO — typed value 99)
+## HOW THIS IS GRADED  (AUTO)
 
-`grade` sets C4, confirms R17 becomes 99 while R00 goes to 0, then clears C4 and
-confirms recovery. In the optional typed-flag flow, the answer is the alarm
-code **99**.
+`grade` triggers the shutdown, confirms the plant reports it, then clears it and verifies recovery. In the optional typed-flag flow, submit the alarm code you read from R17.
 
 ---
 

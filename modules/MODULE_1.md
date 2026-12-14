@@ -45,9 +45,7 @@ Hint 3 (Execution): `nmap -sT -p "$PLC_PORT" "$PLC_HOST"` verifies the supplied 
 
 ## HOW THIS IS GRADED  (AUTO)
 
-`grade` confirms the PLC is reachable on Modbus/TCP port 502 from your
-workstation. The optional typed-flag flow also accepts the endpoint
-(`172.28.0.10` for Compose, `127.0.0.1` for the hosted edition).
+`grade` confirms the PLC is reachable on its Modbus port from your workstation.
 
 ---
 

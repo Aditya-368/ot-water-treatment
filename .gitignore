@@ -1,6 +1,15 @@
+# secrets / local config
 .env
+
+# python cruft
 **/__pycache__/
 *.pyc
-# instructor-only — do not publish to students
+
+# instructor-only answer materials — never commit to a public repo
 INSTRUCTOR_Solutions_AnswerKey.pdf
 scoring-server/ans.txt
+
+# local results / data
+results/
+**/leaderboard.json
+**/leaderboard.csv
