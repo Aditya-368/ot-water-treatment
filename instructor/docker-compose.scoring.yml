@@ -1,0 +1,31 @@
+# ============================================================
+# Central scoring / consolidation server (instructor machine).
+# Run this ONCE on a machine all 40 laptops can reach over the classroom LAN.
+#
+#   cd instructor
+#   COHORT_SECRET=... docker compose -f docker-compose.scoring.yml up --build -d
+#
+# Then set SCORING_URL=http://<this-machine-ip>:5000 in each laptop's .env.
+# Open http://<this-machine-ip>:5000 for the live consolidated scoreboard,
+# and http://<this-machine-ip>:5000/api/export.csv for the CSV.
+#
+# The COHORT_SECRET here MUST match the one the laptops' graders use, or posted
+# results show as "unverified" (they are still recorded).
+# ============================================================
+
+services:
+  scoring-server:
+    build: ../scoring-server
+    container_name: ot-water-scoring-central
+    ports:
+      - "5000:5000"
+    environment:
+      - COHORT_SECRET=${COHORT_SECRET:-aquashield-default-cohort-secret}
+      - RESET_SECRET=${RESET_SECRET:-instructor_reset_2024}
+    volumes:
+      - scoring-data:/data
+      - ../modules:/app/static/modules:ro
+    restart: unless-stopped
+
+volumes:
+  scoring-data:

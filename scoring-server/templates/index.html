@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AquaShield OT Lab — Consolidated Scoreboard</title>
+<style>
+  :root{
+    --bg:#0b1020; --card:#131a2e; --border:#26304a; --accent:#36c6ff;
+    --green:#3fb950; --dim:#8b96ad; --text:#e6edf6; --row:#0f1627; --rowalt:#121b30;
+    --gold:#f2c14e;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:var(--bg);color:var(--text);font-family:'Segoe UI',system-ui,sans-serif;padding:24px}
+  h1{font-size:1.4rem;color:var(--accent)}
+  .sub{color:var(--dim);font-size:.85rem;margin:4px 0 20px}
+  .cards{display:flex;gap:14px;flex-wrap:wrap;margin-bottom:20px}
+  .c{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:14px 18px;min-width:150px}
+  .c h2{font-size:.7rem;color:var(--dim);text-transform:uppercase;letter-spacing:1px;font-weight:600}
+  .c .big{font-size:1.8rem;color:var(--accent);font-weight:700;margin-top:4px}
+  .bar{display:flex;gap:10px;align-items:center;margin-bottom:12px;flex-wrap:wrap}
+  .btn{background:var(--accent);color:#04121c;border:none;border-radius:6px;padding:7px 14px;font-weight:700;cursor:pointer;text-decoration:none;font-size:.82rem}
+  .btn.ghost{background:transparent;color:var(--accent);border:1px solid var(--border)}
+  table{width:100%;border-collapse:collapse;background:var(--card);border:1px solid var(--border);border-radius:10px;overflow:hidden;font-size:.86rem}
+  th,td{padding:8px 10px;text-align:center;white-space:nowrap}
+  th{background:#0e1526;color:var(--dim);font-weight:600;font-size:.72rem;text-transform:uppercase;letter-spacing:.5px;border-bottom:1px solid var(--border)}
+  th.mod a{color:var(--dim);text-decoration:none}
+  th.mod a:hover{color:var(--accent)}
+  td.l,th.l{text-align:left}
+  tbody tr:nth-child(odd){background:var(--row)}
+  tbody tr:nth-child(even){background:var(--rowalt)}
+  .rank{font-weight:700;color:var(--dim)}
+  .rank.r1{color:var(--gold)} .rank.r2{color:#cdd6e4} .rank.r3{color:#d9955b}
+  .sid{font-weight:600}
+  .score{font-weight:700;color:var(--accent)}
+  .ok{color:var(--green);font-weight:700}
+  .no{color:#394763}
+  .vbadge{font-size:.62rem;padding:1px 6px;border-radius:9px;border:1px solid}
+  .vbadge.y{color:var(--green);border-color:var(--green)}
+  .vbadge.n{color:var(--gold);border-color:var(--gold)}
+  .empty{color:var(--dim);padding:30px;text-align:center}
+  .foot{color:var(--dim);font-size:.75rem;margin-top:14px;line-height:1.6}
+  code{background:#0e1526;border:1px solid var(--border);border-radius:4px;padding:1px 5px;color:var(--accent)}
+</style>
+</head>
+<body>
+  <h1>🛡️ AquaShield OT Water Treatment Lab</h1>
+  <div class="sub">ClearWater Municipal Utilities · consolidated assessment scoreboard</div>
+
+  <div class="cards">
+    <div class="c"><h2>Participants</h2><div class="big" id="n-students">{{ num_students }}</div></div>
+    <div class="c"><h2>Modules</h2><div class="big">10</div></div>
+    <div class="c"><h2>Max score</h2><div class="big">{{ total_points }}</div></div>
+  </div>
+
+  <div class="bar">
+    <a class="btn" href="/api/export.csv">⬇ Export CSV</a>
+    <a class="btn ghost" href="/api/leaderboard" target="_blank">JSON</a>
+    <span style="color:var(--dim);font-size:.8rem">auto-refresh every 5s · <span id="clock"></span></span>
+  </div>
+
+  <div style="overflow-x:auto">
+  <table>
+    <thead>
+      <tr>
+        <th>#</th><th class="l">Student</th><th>Score</th>
+        {% for m, (title, pts) in modules.items() %}
+          <th class="mod" title="{{ title }} ({{ pts }} pts)"><a href="/modules/MODULE_{{ m }}.md" target="_blank">M{{ m }}</a></th>
+        {% endfor %}
+        <th>Solved</th><th>Verified</th><th class="l">Updated</th>
+      </tr>
+    </thead>
+    <tbody id="tb">
+      {% if rows|length == 0 %}
+        <tr><td class="empty" colspan="{{ 6 + modules|length }}">No results yet. Learners' <code>grade</code> runs will appear here.</td></tr>
+      {% endif %}
+      {% for r in rows %}
+      <tr>
+        <td class="rank r{{ r.rank }}">{{ r.rank }}</td>
+        <td class="l sid">{{ r.student_id }}</td>
+        <td class="score">{{ r.score }}</td>
+        {% for m in modules.keys() %}
+          <td>{% if m in r.solved %}<span class="ok">✓</span>{% else %}<span class="no">·</span>{% endif %}</td>
+        {% endfor %}
+        <td>{{ r.solved_count }}/10</td>
+        <td><span class="vbadge {{ 'y' if r.verified else 'n' }}">{{ 'signed' if r.verified else 'unverified' }}</span></td>
+        <td class="l">{{ r.updated[:19].replace('T',' ') }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  </div>
+
+  <div class="foot">
+    <b>Verified</b> = the posted result carried a valid cohort signature (not tampered in transit). <br>
+    Each learner runs <code>grade</code> on their workstation; results post here automatically and are also saved locally for offline collection.
+  </div>
+
+<script>
+const MODS = {{ modules.keys()|list|tojson }};
+function esc(s){return String(s).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));}
+async function refresh(){
+  try{
+    const res = await fetch('/api/leaderboard',{cache:'no-store'});
+    const d = await res.json();
+    document.getElementById('n-students').textContent = d.num_students;
+    const tb = document.getElementById('tb');
+    if(!d.leaderboard.length){
+      tb.innerHTML = `<tr><td class="empty" colspan="${6+MODS.length}">No results yet. Learners' grade runs will appear here.</td></tr>`;
+      return;
+    }
+    tb.innerHTML = d.leaderboard.map(r=>{
+      const cells = MODS.map(m=> r.solved.includes(m) ? '<td><span class="ok">✓</span></td>' : '<td><span class="no">·</span></td>').join('');
+      const vb = r.verified ? '<span class="vbadge y">signed</span>' : '<span class="vbadge n">unverified</span>';
+      return `<tr>
+        <td class="rank r${r.rank}">${r.rank}</td>
+        <td class="l sid">${esc(r.student_id)}</td>
+        <td class="score">${r.score}</td>
+        ${cells}
+        <td>${r.solved_count}/10</td>
+        <td>${vb}</td>
+        <td class="l">${esc((r.updated||'').slice(0,19).replace('T',' '))}</td>
+      </tr>`;
+    }).join('');
+  }catch(e){/* keep last render on transient error */}
+  document.getElementById('clock').textContent = new Date().toLocaleTimeString();
+}
+refresh();
+setInterval(refresh, 5000);
+</script>
+</body>
+</html>

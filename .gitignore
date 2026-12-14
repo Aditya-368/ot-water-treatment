@@ -1,0 +1,6 @@
+.env
+**/__pycache__/
+*.pyc
+# instructor-only — do not publish to students
+INSTRUCTOR_Solutions_AnswerKey.pdf
+scoring-server/ans.txt

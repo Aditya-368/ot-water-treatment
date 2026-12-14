@@ -1,0 +1,114 @@
+# ============================================================
+# LAB: OT WATER TREATMENT PLANT — AquaShield Security Lab
+# Per-laptop stack (PLC + SCADA + Wireshark + Kali workstation + local scoring)
+# ------------------------------------------------------------
+# Quick start:
+#   docker compose up --build -d
+#   docker exec -it lab-ot-water-student bash
+#
+# For a CLASS-WIDE consolidated scoreboard, set SCORING_URL (in a .env file next
+# to this compose, see .env.example) to the instructor's central scoring server,
+# e.g.  SCORING_URL=http://10.0.0.5:5000 . The grader then auto-posts there.
+# Leave it unset to use this laptop's own local scoring-server.
+# ============================================================
+
+networks:
+  ot-water-net:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 172.28.0.0/16
+
+services:
+
+  # -- Vulnerable Services: PLC + SCADA + Wireshark -----------
+  plc:
+    build: ./vulnerable-services/plc
+    container_name: lab-ot-water-plc
+    hostname: plc-01
+    networks:
+      ot-water-net:
+        ipv4_address: 172.28.0.10
+    ports:
+      - "5020:502"
+      # wireshark shares this service's network namespace
+      - "3001:3001"
+    restart: unless-stopped
+
+  scada:
+    build: ./vulnerable-services/scada
+    container_name: lab-ot-water-scada
+    hostname: scada-server
+    networks:
+      ot-water-net:
+        ipv4_address: 172.28.0.20
+    ports:
+      - "3000:3000"
+    depends_on:
+      - plc
+    environment:
+      - PLC_HOST=172.28.0.10
+      - PLC_PORT=502
+    restart: unless-stopped
+
+  wireshark:
+    image: lscr.io/linuxserver/wireshark:latest
+    container_name: lab-ot-water-wireshark
+    network_mode: "service:plc"
+    cap_add:
+      - NET_ADMIN
+      - NET_RAW
+    environment:
+      - PUID=1000
+      - PGID=1000
+      - TZ=Etc/UTC
+    restart: unless-stopped
+
+  # -- Student Workspace --------------------------------------
+  student-env:
+    build: ./student-env
+    container_name: lab-ot-water-student
+    hostname: aquashield-kali
+    networks:
+      ot-water-net:
+        ipv4_address: 172.28.0.50
+    environment:
+      - PLC_HOST=172.28.0.10
+      - PLC_PORT=502
+      - TARGET_IP=172.28.0.10
+      # Where the grader posts results. Default: this laptop's local scoring
+      # server. Override via .env to the instructor's central server for a
+      # class-wide live scoreboard.
+      - SCORING_URL=${SCORING_URL:-http://172.28.0.99:5000}
+      # Must match the scoring server's secret so posted results verify as signed.
+      - COHORT_SECRET=${COHORT_SECRET:-aquashield-default-cohort-secret}
+      # Per-learner identity on the scoreboard. Set this per laptop in .env.
+      - STUDENT_ID=${STUDENT_ID:-}
+    volumes:
+      - ./modules:/modules:ro
+    depends_on:
+      - plc
+      - scoring-server
+    stdin_open: true
+    tty: true
+
+  # -- Scoring Server (local to this laptop) ------------------
+  scoring-server:
+    build: ./scoring-server
+    container_name: lab-ot-water-scoring
+    hostname: scoring
+    networks:
+      ot-water-net:
+        ipv4_address: 172.28.0.99
+    ports:
+      - "5000:5000"
+    environment:
+      - COHORT_SECRET=${COHORT_SECRET:-aquashield-default-cohort-secret}
+      - RESET_SECRET=${RESET_SECRET:-instructor_reset_2024}
+    volumes:
+      - scoring-data:/data
+      - ./modules:/app/static/modules:ro
+    restart: unless-stopped
+
+volumes:
+  scoring-data:

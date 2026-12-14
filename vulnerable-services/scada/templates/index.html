@@ -1,0 +1,610 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SCADA Dashboard</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/socket.io/4.7.5/socket.io.min.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;900&family=JetBrains+Mono:wght@400;500;700&display=swap');
+
+        :root {
+            --bg: #0a0e1a;
+            --surface: #111827;
+            --surface2: #1a2236;
+            --border: #1e293b;
+            --text: #e2e8f0;
+            --text-dim: #64748b;
+            --accent: #38bdf8;
+            --accent2: #818cf8;
+            --green: #34d399;
+            --red: #f87171;
+            --orange: #fbbf24;
+            --cyan: #22d3ee;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+        }
+
+        header {
+            background: linear-gradient(135deg, #0f172a 0%, #1e1b4b 100%);
+            border-bottom: 1px solid var(--border);
+            padding: 16px 32px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .logo-icon {
+            width: 40px;
+            height: 40px;
+            background: linear-gradient(135deg, var(--accent), var(--accent2));
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 20px;
+        }
+
+        .logo h1 {
+            font-size: 20px;
+            font-weight: 700;
+            background: linear-gradient(135deg, var(--accent), var(--cyan));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .logo span {
+            font-size: 12px;
+            color: var(--text-dim);
+            display: block;
+        }
+
+        .status-bar {
+            display: flex;
+            align-items: center;
+            gap: 20px;
+        }
+
+        .status-indicator {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 13px;
+            font-family: 'JetBrains Mono', monospace;
+        }
+
+        .status-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: var(--green);
+            animation: pulse 2s infinite;
+        }
+
+        .status-dot.alarm {
+            background: var(--red);
+            animation: pulse-red 0.5s infinite;
+        }
+
+        @keyframes pulse {
+
+            0%,
+            100% {
+                opacity: 1;
+            }
+
+            50% {
+                opacity: 0.4;
+            }
+        }
+
+        @keyframes pulse-red {
+
+            0%,
+            100% {
+                opacity: 1;
+                box-shadow: 0 0 8px var(--red);
+            }
+
+            50% {
+                opacity: 0.6;
+            }
+        }
+
+        .main {
+            padding: 24px 32px;
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr;
+            gap: 16px;
+        }
+
+        .card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 20px;
+            transition: border-color 0.3s;
+        }
+
+        .card:hover {
+            border-color: var(--accent);
+        }
+
+        .card-title {
+            font-size: 11px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 1.5px;
+            color: var(--text-dim);
+            margin-bottom: 12px;
+        }
+
+        .metric {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 8px 0;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .metric:last-child {
+            border-bottom: none;
+        }
+
+        .metric-label {
+            font-size: 13px;
+            color: var(--text-dim);
+        }
+
+        .metric-value {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 15px;
+            font-weight: 600;
+            color: var(--accent);
+        }
+
+        .metric-value.warning {
+            color: var(--orange);
+        }
+
+        .metric-value.danger {
+            color: var(--red);
+        }
+
+        .metric-value.good {
+            color: var(--green);
+        }
+
+        .tank-visual {
+            position: relative;
+            height: 150px;
+            background: var(--surface2);
+            border-radius: 8px;
+            border: 2px solid var(--border);
+            overflow: hidden;
+            margin-top: 12px;
+        }
+
+        .tank-fill {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background: linear-gradient(180deg, var(--accent) 0%, #1e40af 100%);
+            transition: height 1s ease;
+            opacity: 0.7;
+        }
+
+        .tank-label {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 28px;
+            font-weight: 700;
+            z-index: 2;
+            text-shadow: 0 2px 8px rgba(0, 0, 0, 0.5);
+        }
+
+        .coil-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+        }
+
+        .coil {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 10px 12px;
+            background: var(--surface2);
+            border-radius: 8px;
+            font-size: 12px;
+        }
+
+        .coil-dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            flex-shrink: 0;
+        }
+
+        .coil-dot.on {
+            background: var(--green);
+            box-shadow: 0 0 8px var(--green);
+        }
+
+        .coil-dot.off {
+            background: #4a5568;
+        }
+
+        .alarm-banner {
+            grid-column: 1 / -1;
+            background: linear-gradient(135deg, #7f1d1d, #991b1b);
+            border: 1px solid var(--red);
+            border-radius: 12px;
+            padding: 16px 24px;
+            display: none;
+            align-items: center;
+            gap: 12px;
+            animation: alarm-flash 1s infinite;
+        }
+
+        .alarm-banner.active {
+            display: flex;
+        }
+
+        @keyframes alarm-flash {
+
+            0%,
+            100% {
+                opacity: 1;
+            }
+
+            50% {
+                opacity: 0.85;
+            }
+        }
+
+        .alarm-text {
+            font-weight: 700;
+            font-size: 15px;
+        }
+
+        .full-width {
+            grid-column: 1 / -1;
+        }
+
+        .flow-diagram {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 4px;
+            padding: 20px;
+            font-size: 12px;
+            font-family: 'JetBrains Mono', monospace;
+        }
+
+        .flow-node {
+            background: var(--surface2);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 12px 16px;
+            text-align: center;
+            min-width: 100px;
+        }
+
+        .flow-node.active {
+            border-color: var(--green);
+        }
+
+        .flow-arrow {
+            color: var(--text-dim);
+            font-size: 18px;
+        }
+
+        .flow-node-name {
+            font-weight: 600;
+            font-size: 11px;
+            color: var(--accent);
+            margin-bottom: 4px;
+        }
+
+        .flow-node-val {
+            font-size: 14px;
+            font-weight: 700;
+        }
+
+        .network-info {
+            background: var(--surface2);
+            border-radius: 8px;
+            padding: 12px;
+            margin-top: 12px;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 11px;
+            color: var(--text-dim);
+        }
+
+        @media (max-width: 1024px) {
+            .main {
+                grid-template-columns: 1fr 1fr;
+            }
+        }
+
+        @media (max-width: 640px) {
+            .main {
+                grid-template-columns: 1fr;
+                padding: 16px;
+            }
+
+            header {
+                padding: 12px 16px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <header>
+        <div class="logo">
+            <div class="logo-icon">🏭</div>
+            <div>
+                <h1>SCADA Dashboard</h1>
+                <span>Water Treatment Plant HMI</span>
+            </div>
+        </div>
+        <div class="status-bar">
+            <div class="status-indicator">
+                <div class="status-dot" id="statusDot"></div>
+                <span id="statusText">CONNECTING...</span>
+            </div>
+            <div class="status-indicator" style="color: var(--text-dim);">
+                PLC: <span id="plcAddr" style="color: var(--accent);">{{ plc_host }}:{{ plc_port }}</span>
+            </div>
+            <div class="status-indicator" style="color: var(--text-dim);">
+                Uptime: <span id="uptime" style="color: var(--text);">--</span>
+            </div>
+        </div>
+    </header>
+
+    <div class="main">
+        <!-- Alarm Banner -->
+        <div class="alarm-banner" id="alarmBanner">
+            <span style="font-size: 24px;">⚠️</span>
+            <div>
+                <div class="alarm-text" id="alarmText">ALARM</div>
+                <div style="font-size: 12px; opacity: 0.8;">Immediate attention required</div>
+            </div>
+        </div>
+
+        <div class="card full-width">
+            <div class="card-title">Alarm &amp; Event History (since dashboard startup)</div>
+            <div id="alarmHistory" style="font-family:monospace;font-size:12px;line-height:1.9;max-height:220px;overflow:auto">No alarm transitions observed yet. An empty history is not evidence of an earlier alarm.</div>
+        </div>
+
+        <!-- Process Flow -->
+        <div class="card full-width">
+            <div class="card-title">Process Flow Overview</div>
+            <div class="flow-diagram">
+                <div class="flow-node" id="flowIntake">
+                    <div class="flow-node-name">INTAKE</div>
+                    <div class="flow-node-val" id="fIntakeFlow">--</div>
+                    <div style="font-size:10px;color:var(--text-dim)">L/min</div>
+                </div>
+                <div class="flow-arrow">→</div>
+                <div class="flow-node" id="flowTank">
+                    <div class="flow-node-name">RESERVOIR</div>
+                    <div class="flow-node-val" id="fTankLvl">--</div>
+                    <div style="font-size:10px;color:var(--text-dim)">%</div>
+                </div>
+                <div class="flow-arrow">→</div>
+                <div class="flow-node" id="flowTreat">
+                    <div class="flow-node-name">TREATMENT</div>
+                    <div class="flow-node-val" id="fPH">--</div>
+                    <div style="font-size:10px;color:var(--text-dim)">pH</div>
+                </div>
+                <div class="flow-arrow">→</div>
+                <div class="flow-node" id="flowDist">
+                    <div class="flow-node-name">DISTRIBUTION</div>
+                    <div class="flow-node-val" id="fOutFlow">--</div>
+                    <div style="font-size:10px;color:var(--text-dim)">L/min</div>
+                </div>
+                <div class="flow-arrow">→</div>
+                <div class="flow-node">
+                    <div class="flow-node-name">CONSUMERS</div>
+                    <div class="flow-node-val" id="fPressure">--</div>
+                    <div style="font-size:10px;color:var(--text-dim)">PSI</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Tank Level -->
+        <div class="card">
+            <div class="card-title">Reservoir Tank</div>
+            <div class="tank-visual">
+                <div class="tank-fill" id="tankFill" style="height: 0%"></div>
+                <div class="tank-label" id="tankLabel">--%</div>
+            </div>
+        </div>
+
+        <!-- Water Quality -->
+        <div class="card">
+            <div class="card-title">Water Quality</div>
+            <div class="metric"><span class="metric-label">pH Value</span><span class="metric-value" id="vPH">--</span>
+            </div>
+            <div class="metric"><span class="metric-label">Chlorine</span><span class="metric-value" id="vCl">--
+                    mg/L</span></div>
+            <div class="metric"><span class="metric-label">Turbidity</span><span class="metric-value" id="vTurb">--
+                    NTU</span></div>
+            <div class="metric"><span class="metric-label">TDS</span><span class="metric-value" id="vTDS">-- ppm</span>
+            </div>
+            <div class="metric"><span class="metric-label">Dissolved O₂</span><span class="metric-value" id="vDO">--
+                    mg/L</span></div>
+            <div class="metric"><span class="metric-label">ORP</span><span class="metric-value" id="vORP">-- mV</span>
+            </div>
+        </div>
+
+        <!-- Process Control -->
+        <div class="card">
+            <div class="card-title">Process Control</div>
+            <div class="metric"><span class="metric-label">Intake Pump</span><span class="metric-value"
+                    id="vIntake">--%</span></div>
+            <div class="metric"><span class="metric-label">Treatment Pump</span><span class="metric-value"
+                    id="vTreat">--%</span></div>
+            <div class="metric"><span class="metric-label">Pressure</span><span class="metric-value" id="vPress">--
+                    PSI</span></div>
+            <div class="metric"><span class="metric-label">Temperature</span><span class="metric-value" id="vTemp">--
+                    °C</span></div>
+            <div class="metric"><span class="metric-label">Filter ΔP</span><span class="metric-value" id="vFilter">--
+                    PSI</span></div>
+            <div class="metric"><span class="metric-label">Daily Volume</span><span class="metric-value" id="vVol">--
+                    m³</span></div>
+        </div>
+
+        <!-- Equipment Status (Coils) -->
+        <div class="card" style="grid-column: span 2;">
+            <div class="card-title">Equipment Status (PLC Coils)</div>
+            <div class="coil-grid" id="coilGrid"></div>
+            <div class="network-info">
+                <strong>Modbus TCP</strong> &nbsp;|&nbsp; Host: {{ plc_host }} &nbsp;|&nbsp; Port: {{ plc_port }} &nbsp;|&nbsp;
+                Registers: 0–19 (Holding) &nbsp;|&nbsp; Coils: 0–7 &nbsp;|&nbsp; Slave ID: 0
+            </div>
+        </div>
+
+        <!-- Register Table -->
+        <div class="card">
+            <div class="card-title">Raw Register Dump</div>
+            <div style="font-family:'JetBrains Mono',monospace; font-size: 11px; max-height: 300px; overflow-y: auto;"
+                id="regDump">
+                Waiting for data...
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const socket = io({ path: "{{ socketio_path }}" });
+        const coilNames = [
+            "Intake Pump", "Treatment Pump", "Distribution Valve", "Chemical Dosing",
+            "Emergency Shutdown", "Backwash Cycle", "Alarm Acknowledge", "Maintenance Mode"
+        ];
+
+        // Build coil grid
+        const coilGrid = document.getElementById('coilGrid');
+        coilNames.forEach((name, i) => {
+            const div = document.createElement('div');
+            div.className = 'coil';
+            div.innerHTML = `<div class="coil-dot off" id="coil${i}"></div><span>${name}</span>`;
+            coilGrid.appendChild(div);
+        });
+
+        socket.on('connect', () => {
+            document.getElementById('statusDot').className = 'status-dot';
+            document.getElementById('statusText').textContent = 'ONLINE';
+            document.getElementById('statusText').style.color = 'var(--green)';
+        });
+
+        socket.on('disconnect', () => {
+            document.getElementById('statusDot').className = 'status-dot alarm';
+            document.getElementById('statusText').textContent = 'DISCONNECTED';
+            document.getElementById('statusText').style.color = 'var(--red)';
+        });
+
+        socket.on('plc_data', (data) => {
+            const r = data.registers;
+
+            // Flow diagram
+            document.getElementById('fIntakeFlow').textContent = r['Raw Water Flow']?.value ?? '--';
+            document.getElementById('fTankLvl').textContent = r['Tank Level']?.value ?? '--';
+            document.getElementById('fPH').textContent = r['pH Value']?.value?.toFixed(2) ?? '--';
+            document.getElementById('fOutFlow').textContent = r['Treated Water Flow']?.value ?? '--';
+            document.getElementById('fPressure').textContent = r['Distribution Pressure']?.value?.toFixed(1) ?? '--';
+
+            // Tank visual
+            const tankLvl = r['Tank Level']?.value ?? 0;
+            document.getElementById('tankFill').style.height = tankLvl + '%';
+            document.getElementById('tankLabel').textContent = tankLvl + '%';
+
+            // Water quality
+            const ph = r['pH Value']?.value;
+            const phEl = document.getElementById('vPH');
+            phEl.textContent = ph?.toFixed(2) ?? '--';
+            phEl.className = 'metric-value ' + (ph < 6.5 || ph > 7.8 ? 'danger' : 'good');
+
+            document.getElementById('vCl').textContent = (r['Chlorine']?.value?.toFixed(2) ?? '--') + ' mg/L';
+            document.getElementById('vTurb').textContent = (r['Turbidity']?.value?.toFixed(1) ?? '--') + ' NTU';
+            document.getElementById('vTDS').textContent = (r['TDS']?.value ?? '--') + ' ppm';
+            document.getElementById('vDO').textContent = (r['Dissolved Oxygen']?.value?.toFixed(1) ?? '--') + ' mg/L';
+            document.getElementById('vORP').textContent = (r['ORP']?.value ?? '--') + ' mV';
+
+            // Process control
+            document.getElementById('vIntake').textContent = (r['Intake Pump Speed']?.value ?? '--') + '%';
+            document.getElementById('vTreat').textContent = (r['Treatment Pump Speed']?.value ?? '--') + '%';
+            document.getElementById('vPress').textContent = (r['Distribution Pressure']?.value?.toFixed(1) ?? '--') + ' PSI';
+            document.getElementById('vTemp').textContent = (r['Temperature']?.value?.toFixed(1) ?? '--') + ' °C';
+            document.getElementById('vFilter').textContent = (r['Filter ΔP']?.value?.toFixed(1) ?? '--') + ' PSI';
+            document.getElementById('vVol').textContent = (r['Daily Volume']?.value?.toFixed(1) ?? '--') + ' m³';
+
+            // Uptime
+            document.getElementById('uptime').textContent = (r['System Uptime']?.value ?? '--') + ' min';
+
+            // Coils
+            const c = data.coils;
+            coilNames.forEach((name, i) => {
+                const dot = document.getElementById('coil' + i);
+                dot.className = 'coil-dot ' + (c[name] ? 'on' : 'off');
+            });
+
+            // Alarm
+            const banner = document.getElementById('alarmBanner');
+            if (data.alarm_code > 0) {
+                banner.classList.add('active');
+                document.getElementById('alarmText').textContent = '⚠ ALARM: ' + data.alarm;
+                document.getElementById('statusDot').className = 'status-dot alarm';
+            } else {
+                banner.classList.remove('active');
+                document.getElementById('statusDot').className = 'status-dot';
+            }
+
+            const history = document.getElementById('alarmHistory');
+            const events = data.alarm_history || [];
+            history.replaceChildren();
+            if (!events.length) {
+                history.textContent = 'No alarm transitions observed since dashboard startup.';
+            } else {
+                events.forEach(ev => {
+                    const item = document.createElement('div');
+                    item.textContent = `${new Date(ev.timestamp * 1000).toLocaleString()} | ${ev.label} (code ${ev.code}) | pH ${ev.ph}, Cl ${ev.chlorine} mg/L, pressure ${ev.pressure} PSI, tank ${ev.tank}%`;
+                    history.appendChild(item);
+                });
+            }
+
+            // Raw register dump
+            let dump = '';
+            for (const [name, info] of Object.entries(r)) {
+                dump += `<div class="metric"><span class="metric-label">R${String(info.address).padStart(2, '0')}</span><span class="metric-value" style="font-size:12px">${info.raw} → ${info.value} ${info.unit}</span></div>`;
+            }
+            document.getElementById('regDump').innerHTML = dump;
+        });
+    </script>
+</body>
+
+</html>
